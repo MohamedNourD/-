@@ -1,0 +1,494 @@
+/* ==========================================================================
+   Newton's Cradle Simulation - Core Design System
+   ========================================================================== */
+
+:root {
+    --bg: #09090b;
+    --panel-bg: rgba(12, 12, 16, 0.88);
+    --border: rgba(255, 255, 255, 0.15);
+    
+    /* Branding & Interactive Accents */
+    --accent: #00e676;
+    --accent-hover: #33ff99;
+    --text: #ececec;
+    
+    /* Physics Vectors / Telemetry Color Mapping */
+    --ke-color: #ff3366;
+    --pe-color: #3399ff;
+    --te-color: #00e676;
+    --mom-color: #b055ff;
+}
+
+* { 
+    box-sizing: border-box; 
+}
+
+body {
+    margin: 0; 
+    overflow: hidden; 
+    background-color: var(--bg);
+    font-family: 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: var(--text); 
+    touch-action: none; 
+    font-size: 13px;
+}
+
+/* 3D Render Canvas Viewport Container */
+#canvas-container { 
+    width: 100vw; 
+    height: 100vh; 
+    display: block; 
+}
+
+
+/* ==========================================================================
+   Shared Component - Glassmorphic Interface Panels
+   ========================================================================== */
+
+.glass-panel {
+    background: var(--panel-bg); 
+    border: 1px solid var(--border);
+    border-radius: 10px; 
+    backdrop-filter: blur(16px);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.8); 
+    position: absolute; 
+    z-index: 10;
+}
+
+
+/* ==========================================================================
+   Top Navigation View Management
+   ========================================================================== */
+
+#mode-tabs {
+    top: 20px; 
+    left: 50%; 
+    transform: translateX(-50%);
+    display: flex; 
+    padding: 5px; 
+    gap: 4px;
+}
+
+.tab-btn {
+    background: transparent; 
+    color: #aaa; 
+    border: none; 
+    padding: 8px 18px;
+    font-family: 'Cairo', sans-serif;
+    font-size: 13px; 
+    font-weight: 700; 
+    border-radius: 6px; 
+    cursor: pointer;
+    transition: all 0.2s; 
+    letter-spacing: 0.5px;
+}
+
+.tab-btn:hover { 
+    color: #fff; 
+    background: rgba(255, 255, 255, 0.05); 
+}
+
+.tab-btn.active {
+    background: var(--accent); 
+    color: #000;
+    box-shadow: 0 0 15px rgba(0, 230, 118, 0.4);
+}
+
+
+/* ==========================================================================
+   Sidebar Controller Configuration Panel
+   ========================================================================== */
+
+#settings-panel {
+    top: 20px; 
+    right: 20px; 
+    width: 320px; 
+    padding: 20px; 
+    pointer-events: auto;
+}
+
+h2 { 
+    margin: 0 0 12px 0; 
+    font-size: 16px; 
+    color: #fff; 
+    border-bottom: 1px solid var(--border); 
+    padding-bottom: 10px; 
+    font-weight: 700; 
+}
+
+/* UI Legend Data Indicators */
+.legend-item { 
+    display: flex; 
+    align-items: center; 
+    margin-bottom: 8px; 
+    font-size: 13px; 
+    line-height: 1.4; 
+    color: #ccc;
+}
+
+.color-box { 
+    width: 12px; 
+    height: 12px; 
+    border-radius: 2px; 
+    margin-left: 12px; 
+    flex-shrink: 0; 
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+/* Simulation Physics Toggles Grid */
+.toggles-group { 
+    margin-top: 15px; 
+    border-top: 1px solid var(--border); 
+    padding-top: 15px; 
+    display: flex; 
+    flex-direction: column; 
+    gap: 8px; 
+}
+
+.toggle-row { 
+    display: flex; 
+    align-items: center; 
+    justify-content: space-between; 
+    font-size: 13px; 
+    cursor: pointer; 
+    color: #ddd; 
+    transition: color 0.2s; 
+}
+
+.toggle-row:hover { 
+    color: #fff; 
+}
+
+.toggle-row input { 
+    cursor: pointer; 
+    accent-color: var(--accent); 
+    transform: scale(1.1); 
+}
+
+.select-mode { 
+    width: 100%; 
+    padding: 8px; 
+    margin-top: 5px; 
+    background: rgba(0, 0, 0, 0.5); 
+    color: #fff; 
+    border: 1px solid var(--border); 
+    border-radius: 4px; 
+    font-size: 13px; 
+    font-family: inherit; 
+}
+
+
+/* ==========================================================================
+   Telemetry Real-time Metrics Dashboard Panel
+   ========================================================================== */
+
+#data-panel { 
+    top: 20px; 
+    left: 20px; 
+    width: 340px; 
+    padding: 20px; 
+}
+
+.data-section { 
+    margin-bottom: 15px; 
+}
+
+.data-section:last-child { 
+    margin-bottom: 0; 
+}
+
+.section-header { 
+    display: flex; 
+    justify-content: space-between; 
+    align-items: center; 
+    margin-bottom: 12px; 
+}
+
+h3 { 
+    margin: 0; 
+    font-size: 14px; 
+    color: var(--accent); 
+    font-weight: 700; 
+}
+
+.id-badge { 
+    background: var(--accent); 
+    color: #000; 
+    padding: 2px 8px; 
+    border-radius: 12px; 
+    font-weight: bold; 
+    font-family: monospace; 
+}
+
+/* Telemetry Grid Nodes */
+.data-grid { 
+    display: grid; 
+    grid-template-columns: 1fr 1fr; 
+    gap: 10px; 
+}
+
+.data-item { 
+    display: flex; 
+    flex-direction: column; 
+    background: rgba(0, 0, 0, 0.3); 
+    padding: 8px; 
+    border-radius: 6px; 
+    border: 1px solid rgba(255, 255, 255, 0.05); 
+    transition: background 0.3s; 
+}
+
+.data-item.highlight { 
+    background: rgba(0, 230, 118, 0.15); 
+    border-color: rgba(0, 230, 118, 0.4); 
+}
+
+.data-label { 
+    color: #888; 
+    font-size: 11px; 
+    margin-bottom: 4px; 
+    font-weight: 600; 
+}
+
+.data-value { 
+    font-family: monospace; 
+    color: #fff; 
+    font-size: 13px; 
+    font-weight: 500; 
+    text-align: left; 
+    direction: ltr; 
+}
+
+.exact-match { color: var(--accent); }
+.warn-value { color: #ffbb00; }
+.error-value { color: #ff3366; }
+
+
+/* ==========================================================================
+   Analytical Thermodynamics Plot Module (Canvas Integration)
+   ========================================================================== */
+
+#energy-graph-container {
+    width: 100%; 
+    height: 140px; 
+    background: rgba(0, 0, 0, 0.5); 
+    border-radius: 6px; 
+    margin-top: 15px; 
+    position: relative;
+    border: 1px solid var(--border); 
+    overflow: hidden;
+}
+
+#energy-canvas { 
+    width: 100%; 
+    height: 100%; 
+}
+
+.graph-ui { 
+    position: absolute; 
+    top: 6px; 
+    left: 8px; 
+    font-size: 11px; 
+    display: flex; 
+    flex-direction: column; 
+    gap: 3px; 
+    pointer-events: none; 
+    text-align: start; 
+}
+
+.graph-btn-group { 
+    position: absolute; 
+    top: 6px; 
+    right: 8px; 
+    display: flex; 
+    gap: 4px; 
+    z-index: 20; 
+}
+
+.g-btn { 
+    background: rgba(255, 255, 255, 0.1); 
+    border: 1px solid rgba(255, 255, 255, 0.2); 
+    color: #fff; 
+    font-size: 11px; 
+    padding: 2px 8px; 
+    border-radius: 3px; 
+    cursor: pointer; 
+    transition: 0.2s; 
+    font-family: inherit;
+}
+
+.g-btn:hover { 
+    background: rgba(255, 255, 255, 0.2); 
+}
+
+.g-btn.active { 
+    background: var(--accent); 
+    color: #000; 
+    border-color: var(--accent); 
+}
+
+
+/* ==========================================================================
+   Bottom Action Controls & Trigger Interface
+   ========================================================================== */
+
+#ui-container {
+    bottom: 30px; 
+    left: 50%; 
+    transform: translateX(-50%);
+    display: flex; 
+    align-items: center; 
+    gap: 15px; 
+    padding: 12px 24px; 
+    border-radius: 40px;
+}
+
+.control-group { 
+    display: flex; 
+    gap: 8px; 
+    border-left: 1px solid var(--border); 
+    padding-left: 15px; 
+}
+
+.control-group:last-child { 
+    border-left: none; 
+    padding-left: 0; 
+}
+
+.c-btn {
+    background: #222; 
+    color: #eee; 
+    border: 1px solid #444; 
+    padding: 8px 16px;
+    border-radius: 20px; 
+    font-size: 13px; 
+    cursor: pointer; 
+    font-weight: 600;
+    display: flex; 
+    align-items: center; 
+    gap: 6px; 
+    transition: all 0.2s; 
+    font-family: inherit;
+}
+
+.c-btn:hover { 
+    background: #333; 
+    border-color: #666; 
+    transform: translateY(-1px); 
+}
+
+.c-btn.active { 
+    background: var(--accent); 
+    border-color: var(--accent); 
+    color: #000; 
+}
+
+.c-btn.danger { 
+    background: rgba(255, 51, 102, 0.2); 
+    border-color: #ff3366; 
+    color: #ff3366; 
+}
+
+.c-btn.danger:hover { 
+    background: rgba(255, 51, 102, 0.4); 
+    color: #fff; 
+}
+
+select.c-btn { 
+    appearance: none; 
+    padding-left: 12px; 
+    padding-right: 16px; 
+    text-align: center; 
+}
+
+
+/* ==========================================================================
+   Split-Screen View Layer Assets
+   ========================================================================== */
+
+#split-divider {
+    position: absolute; 
+    top: 0; 
+    bottom: 0; 
+    left: 50%; 
+    width: 2px;
+    background: linear-gradient(to bottom, rgba(255, 255, 255, 0), var(--accent), rgba(255, 255, 255, 0)); 
+    z-index: 5; 
+    display: none;
+    box-shadow: 0 0 15px var(--accent);
+}
+
+.split-label {
+    position: absolute; 
+    bottom: 25px; 
+    padding: 8px 16px; 
+    background: var(--panel-bg);
+    border: 1px solid var(--border); 
+    border-radius: 6px; 
+    font-size: 13px; 
+    font-weight: 700;
+    color: #fff; 
+    display: none; 
+    pointer-events: none; 
+    z-index: 5;
+    backdrop-filter: blur(10px); 
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+}
+
+#label-left { 
+    left: 20px; 
+    border-left: 3px solid #ccc; 
+} 
+
+#label-right { 
+    right: 20px; 
+    border-right: 3px solid var(--accent); 
+}
+
+
+/* ==========================================================================
+   User Onboarding & Educational Elements
+   ========================================================================== */
+
+#edu-overlay {
+    position: absolute; 
+    top: 80px; 
+    left: 50%; 
+    transform: translateX(-50%);
+    background: rgba(0, 230, 118, 0.15); 
+    border: 1px solid rgba(0, 230, 118, 0.4);
+    color: #fff; 
+    padding: 12px 24px; 
+    border-radius: 30px; 
+    font-size: 15px; 
+    font-weight: 600;
+    pointer-events: none; 
+    opacity: 0; 
+    transition: opacity 0.4s ease-out; 
+    z-index: 20;
+    backdrop-filter: blur(8px); 
+    text-align: center; 
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+}
+
+#onboarding-hint {
+    position: absolute; 
+    bottom: 90px; 
+    left: 50%; 
+    transform: translateX(-50%);
+    color: rgba(255, 255, 255, 0.6); 
+    font-size: 14px; 
+    pointer-events: none;
+    animation: pulse 2s infinite; 
+    font-weight: 600;
+}
+
+
+/* ==========================================================================
+   Keyframe Animations System
+   ========================================================================== */
+
+@keyframes pulse { 
+    0%   { opacity: 0.4; } 
+    50%  { opacity: 1; } 
+    100% { opacity: 0.4; } 
+}   
